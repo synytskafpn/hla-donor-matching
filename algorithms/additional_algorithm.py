@@ -68,7 +68,8 @@ def only_one(inf):
             break
     return result
 
+def split_components(inf):
 
-
+    
 result_0 = only_one(data)
 print(result_0)
