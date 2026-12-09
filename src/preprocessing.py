@@ -3,7 +3,8 @@ Module for reading file and preprocessing data
 """
 import random
 from pathlib import Path
-path = Path(__file__).resolve().parent.parent / "data" / "20140702_hla_diversity.txt"
+path_0 = Path(__file__).resolve().parent.parent / "data" / "20140702_hla_diversity.txt"
+
 def parse_data(path: Path) -> list[dict]:
     """
     turnes data from file into list of people
@@ -151,13 +152,13 @@ def validate_people(people: list[dict]) -> None:
 
 
 if __name__ == "__main__":
-    people = parse_data(path)
-    unique_people = resolve_duplicates(people)
-    normalized_people = normalize_people(unique_people)
-    validate_people(normalized_people)
-    recipients, donors = split_people(normalized_people)
+    people_0 = parse_data(path_0)
+    unique_people_0 = resolve_duplicates(people_0)
+    normalized_people_0 = normalize_people(unique_people_0)
+    validate_people(normalized_people_0)
+    recipients_0, donors_0 = split_people(normalized_people_0)
     print("Validation passed")
-    print("Original records:", len(people))
-    print("Cleaned records:", len(unique_people))
-    print("Recipients:" , len(recipients))
-    print("Donors:", len(donors))
+    print("Original records:", len(people_0))
+    print("Cleaned records:", len(unique_people_0))
+    print("Recipients:" , len(recipients_0))
+    print("Donors:", len(donors_0))
