@@ -9,7 +9,7 @@ from src.preprocessing import (
     normalize_people,
     validate_people,
     split_people,
-    path
+    path_0
 )
 
 
@@ -29,7 +29,7 @@ def test_preprocessing():
     """
     Checks the complete data preprocessing pipeline.
     """
-    people = parse_data(path)
+    people = parse_data(path_0)
     assert len(people) > 0
 
     unique_people = resolve_duplicates(people)
@@ -44,7 +44,7 @@ def test_split_people():
     """
     Checks group sizes, disjointness and reproducibility.
     """
-    people = parse_data(path)
+    people = parse_data(path_0)
     people = resolve_duplicates(people)
     people = normalize_people(people)
 

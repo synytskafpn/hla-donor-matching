@@ -64,4 +64,3 @@ def validate_weights(weights: dict) -> None:
             raise ValueError("Weights must be finite and non-negative")
     if sum(weights.values()) == 0:
         raise ValueError("At least one weight must be positive")
-    

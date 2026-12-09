@@ -167,4 +167,4 @@ if __name__ == "__main__":
     test_matrix = [
         [90.0, 75.0, 40.0],
         [85.0, 20.0, 30.0]]
-    print("Результат:", hungarian_matching(test_matrix, threshold=60.0))
+    print("Результат:", hungarian_matching(test_matrix, threshold=50.0))
