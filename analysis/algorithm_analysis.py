@@ -13,9 +13,9 @@ from src.preprocessing import (
 )
 from src.weights import get_weights
 from compatibility.compatibility import build_compatibility
-# from compatibility.graph_to_matrix import graph_to_matrix
+from compatibility.graph_to_matrix import graph_to_matrix
 from algorithms.min_cost_flow import min_cost_flow_matching
-# from algorithms.hungarian import hungarian_matching
+from algorithms.hungarian import hungarian_matching
 
 def run_analysis():
     '''analysis'''
@@ -27,11 +27,11 @@ def run_analysis():
     weights = get_weights()
 
     # recipient_counts = [10, 50, 100, 200, 300, 400, 500, 600]
-    recipient_counts = [10, 50, 100]
+    recipient_counts = [10, 50]
     graph_times = []
-    # matrix_times = []
+    matrix_times = []
     flow_times = []
-    # hungarian_times = []
+    hungarian_times = []
 
     for count in recipient_counts:
         recipients, donors = split_people(people, count)
@@ -42,33 +42,40 @@ def run_analysis():
 
         print(f"Graph construction time for {count} recipients:", graph_time)
 
-        # start = perf_counter()
-        # matrix, recipient_ids, donor_ids = graph_to_matrix(inf)
-        # matrix_time = perf_counter() - start
+        start = perf_counter()
+        matrix, _, _ = graph_to_matrix(inf)
+        matrix_time = perf_counter() - start
 
-        # print(f"Matrix construction time for {count} recipients:", matrix_time)
+        print(f"Matrix construction time for {count} recipients:", matrix_time)
 
         start = perf_counter()
-        min_cost_flow_matching(inf)
+        _, flow_total, _ = min_cost_flow_matching(inf)
         flow_time = perf_counter() - start
 
         print(f"Min-Cost Flow time for {count} recipients:", flow_time)
 
-        # start = perf_counter()
-        # hungarian_matching(matrix)
-        # hungarian_time = perf_counter() - start
+        start = perf_counter()
+        _, hungarian_total, _ = hungarian_matching(matrix)
+        hungarian_time = perf_counter() - start
 
-        # print(f"Hungarian time for {count} recipients:", hungarian_time)
+        print(f"Hungarian time for {count} recipients:", hungarian_time)
 
         graph_times.append(graph_time)
-        # matrix_times.append(matrix_time)
+        matrix_times.append(matrix_time)
         flow_times.append(flow_time)
-        # hungarian_times.append(hungarian_time)
+        hungarian_times.append(hungarian_time)
 
         print()
 
+        print("Min-Cost Flow total score:", flow_total)
+        print("Hungarian total score:", hungarian_total)
+        print("Score difference:", abs(flow_total - hungarian_total))
+
+        print()
+        print()
+
     plt.plot(recipient_counts, flow_times, marker='o', label='Min-Cost Flow')
-    # plt.plot(recipient_counts, hungarian_times, marker='o', label='Hungarian')
+    plt.plot(recipient_counts, hungarian_times, marker='o', label='Hungarian')
 
     plt.xlabel('Number of recipients')
     plt.ylabel('Execution time (s)')

@@ -12,8 +12,8 @@ from src.preprocessing import (
 )
 from src.weights import get_weights, validate_weights
 from compatibility.compatibility import build_compatibility
-# from compatibility.graph_to_matrix import graph_to_matrix
-# from algorithms.hungarian import hungarian_matching
+from compatibility.graph_to_matrix import graph_to_matrix
+from algorithms.hungarian import hungarian_matching
 from algorithms.min_cost_flow import min_cost_flow_matching
 from analysis.algorithm_analysis import run_analysis
 
@@ -63,15 +63,15 @@ weights = get_weights(args.profile)
 validate_weights(weights)
 
 inf = build_compatibility(recipients, donors, weights)
-# matrix, recipient_ids, donor_ids = graph_to_matrix(inf)
+matrix, recipient_ids, donor_ids = graph_to_matrix(inf)
 
-# hungarian_pairs, hungarian_total, hungarian_unmatched = hungarian_matching(matrix) # додати
+hungarian_pairs, hungarian_total, hungarian_unmatched = hungarian_matching(matrix)
 flow_pairs, flow_total, flow_unmatched = min_cost_flow_matching(inf)
 
-# print("Hungarian:")
-# print("Matched pairs:", len(hungarian_pairs))
-# print("Total score:", hungarian_total)
-# print("Unmatched recipients:", len(hungarian_unmatched))
+print("Hungarian:")
+print("Matched pairs:", len(hungarian_pairs))
+print("Total score:", hungarian_total)
+print("Unmatched recipients:", len(hungarian_unmatched))
 
 print("Min-Cost Flow:")
 print("Matched pairs:", len(flow_pairs))
