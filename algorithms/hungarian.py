@@ -2,10 +2,9 @@
 
 
 def prepare_matrix(matrix, threshold=50.0):
-    """Перетворює матрицю сумісності у квадратну матрицю штрафів."""
+    """Перетворює матрицю сумісності у матрицю штрафів."""
     rows = len(matrix)
     cols = len(matrix[0])
-    size = max(rows, cols)
 
     max_val = 0.0
     for r in range(rows):
@@ -14,41 +13,33 @@ def prepare_matrix(matrix, threshold=50.0):
                 max_val = matrix[r][c]
 
     cost_matrix = []
-    for r in range(size):
-        new_row = []
-        for c in range(size):
-            if r < rows and c < cols and matrix[r][c] >= threshold:
-                new_row.append(max_val - matrix[r][c])
+    for r in range(rows):
+        row = []
+        for c in range(cols):
+            if matrix[r][c] >= threshold:
+                row.append(max_val - matrix[r][c])
             else:
-                new_row.append(max_val)
-        cost_matrix.append(new_row)
+                row.append(max_val)
+        cost_matrix.append(row)
 
     return cost_matrix
 
 
 def find_optimal_pairs(cost_matrix):
-    """Знаходить пари з мінімальною сумою штрафів."""
-    size = len(cost_matrix)
+    """Знаходить пари з мінімальною сумою штрафів для прямокутної матриці."""
+    rows = len(cost_matrix)
+    cols = len(cost_matrix[0])
 
-    u = []
-    v = []
-    match = []
-    way = []
-    for _ in range(size + 1):
-        u.append(0.0)
-        v.append(0.0)
-        match.append(0)
-        way.append(0)
+    u = [0.0] * (rows + 1)
+    v = [0.0] * (cols + 1)
+    match = [0] * (cols + 1)
+    way = [0] * (cols + 1)
 
-    for row in range(1, size + 1):
+    for row in range(1, rows + 1):
         match[0] = row
         curr_col = 0
-
-        min_diff = []
-        used = []
-        for _ in range(size + 1):
-            min_diff.append(float("inf"))
-            used.append(False)
+        min_diff = [float("inf")] * (cols + 1)
+        used = [False] * (cols + 1)
 
         while True:
             used[curr_col] = True
@@ -56,7 +47,7 @@ def find_optimal_pairs(cost_matrix):
             delta = float("inf")
             next_col = 0
 
-            for col in range(1, size + 1):
+            for col in range(1, cols + 1):
                 if not used[col]:
                     diff = cost_matrix[curr_row - 1][col - 1] - u[curr_row] - v[col]
                     if diff < min_diff[col]:
@@ -66,7 +57,7 @@ def find_optimal_pairs(cost_matrix):
                         delta = min_diff[col]
                         next_col = col
 
-            for col in range(size + 1):
+            for col in range(cols + 1):
                 if used[col]:
                     u[match[col]] += delta
                     v[col] -= delta
@@ -86,7 +77,7 @@ def find_optimal_pairs(cost_matrix):
                 break
 
     pairs = []
-    for col in range(1, size + 1):
+    for col in range(1, cols + 1):
         if match[col] > 0:
             pairs.append((match[col] - 1, col - 1))
 
@@ -105,12 +96,26 @@ def hungarian_matching(matrix, threshold=50.0):
     >>> hungarian_matching(low_test, 50.0)
     ([], 0.0, [0, 1])
     """
-    if len(matrix) == 0 or len(matrix[0]) == 0:
+    if not matrix or not matrix[0]:
         return [], 0.0, []
 
-    real_rows = len(matrix)
-    real_cols = len(matrix[0])
-    cost_matrix = prepare_matrix(matrix, threshold)
+    rows = len(matrix)
+    cols = len(matrix[0])
+    flipped = False
+
+    # Алгоритм працює для rows <= cols, тому при потребі перевертаємо матрицю
+    if rows > cols:
+        flipped = True
+        work_matrix = []
+        for c in range(cols):
+            new_row = []
+            for r in range(rows):
+                new_row.append(matrix[r][c])
+            work_matrix.append(new_row)
+    else:
+        work_matrix = matrix
+
+    cost_matrix = prepare_matrix(work_matrix, threshold)
     raw_pairs = find_optimal_pairs(cost_matrix)
 
     final_pairs = []
@@ -118,15 +123,22 @@ def hungarian_matching(matrix, threshold=50.0):
     total_score = 0.0
 
     for pair in raw_pairs:
-        r = pair[0]
-        c = pair[1]
-        if r < real_rows and c < real_cols and matrix[r][c] >= threshold:
+        if flipped:
+            r = pair[1]
+            c = pair[0]
+        else:
+            r = pair[0]
+            c = pair[1]
+
+        if matrix[r][c] >= threshold:
             final_pairs.append((r, c))
             matched.append(r)
             total_score += matrix[r][c]
 
+    final_pairs.sort()
+
     unmatched = []
-    for r in range(real_rows):
+    for r in range(rows):
         if r not in matched:
             unmatched.append(r)
 
@@ -141,4 +153,4 @@ if __name__ == "__main__":
         [90.0, 75.0, 40.0],
         [85.0, 20.0, 30.0]
     ]
-    print(hungarian_matching(test_matrix))
+    print("Результат:", hungarian_matching(test_matrix))

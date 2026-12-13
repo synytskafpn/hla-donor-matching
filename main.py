@@ -2,8 +2,9 @@
 
 from time import perf_counter
 
-from cli import build_parser, check_args
+from cli import build_parser, check_args, check_recipient_limit
 from display import (
+    console,
     show_settings,
     show_graph_info,
     show_result,
@@ -62,21 +63,24 @@ parser = build_parser()
 args = parser.parse_args()
 check_args(parser, args)
 
-if args.analysis:
-    run_analysis(args.counts)
-    raise SystemExit
-
 people = parse_data(path_0)
 people = resolve_duplicates(people)
 people = normalize_people(people)
 validate_people(people)
+check_recipient_limit(parser, args, len(people))
+
+if args.analysis:
+    run_analysis(args.counts)
+    raise SystemExit
+
 recipients, donors = split_people(people, args.recipients, args.seed)
 weights = get_weights(args.profile)
 validate_weights(weights)
 show_settings(args, len(recipients), len(donors))
 
 start = perf_counter()
-inf = build_compatibility(recipients, donors, weights, args.threshold)
+with console.status("Будуємо граф сумісності..."):
+    inf = build_compatibility(recipients, donors, weights, args.threshold)
 graph_time = perf_counter() - start
 
 edge_count = sum(len(d) for d in inf.values())
