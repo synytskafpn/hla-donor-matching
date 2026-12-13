@@ -69,7 +69,7 @@ def check_args(parser, args):
     """
     if args.recipients <= 0:
         parser.error("--recipients має бути більшим за 0")
-    if args.threshold < 0 or args.threshold > 100:
+    if not 0 <= args.threshold <= 100:
         parser.error("--threshold має бути від 0 до 100")
     if args.top < 0:
         parser.error("--top не може бути від'ємним")
