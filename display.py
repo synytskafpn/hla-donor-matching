@@ -74,7 +74,7 @@ def show_result(result, top, recipient_count):
     """
     Таблиця пар і короткий підсумок для одного алгоритму.
     """
-    pairs = result["pairs"]
+    pairs = sorted(result["pairs"], key=lambda pair: pair[2], reverse=True)
 
     if len(pairs) == 0:
         console.print(f"[bold {BEIGE}]{result['name']}[/]: "
