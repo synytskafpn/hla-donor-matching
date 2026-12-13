@@ -189,6 +189,7 @@ python main.py --analysis
 ```bash
 python main.py --analysis --counts 10 50 100 200 300
 ```
+
 ## Аргументи командного рядка
 
 ```
