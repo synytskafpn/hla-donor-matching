@@ -44,7 +44,7 @@ WEIGHT_PROFILES = {
 
 def get_weights(profile: str = "general") -> dict:
     """
-    Returns a copy of the selected weigth profile.
+    Returns a copy of the selected weight profile.
     """
     if profile not in WEIGHT_PROFILES:
         raise ValueError(f"Unknown profile: {profile}")

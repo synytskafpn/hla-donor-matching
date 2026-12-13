@@ -41,6 +41,7 @@
 - 07:01/07:06 -> {"07:01", "07:06"}
 - 32:01:01/32:01:02 -> {"32:01"}
 - 15 -> {"15"}
+- 14XX -> {"14"} (відомо лише перше поле, тож запис порівнюємо як низькороздільний)
 
 Скорочені записи із суфіксами є внутрішнім представленням, а не офіційними назвами алелів.
 
@@ -156,7 +157,7 @@ get_weights(profile) повертає копію словника вибрано
 
 validate_weights(weights) перевіряє наявність усіх п'яти локусів, скінченність і невід'ємність ваг та наявність хоча б однієї додатної ваги.
 
-Довільні ваги можна передавати програмно як словник. Введення власних ваг через сайт або командний рядок ще потребує інтеграції.
+Довільні ваги можна передавати програмно як словник. Введення власних ваг через командний рядок ще потребує інтеграції.
 
 Наукове обґрунтування профілів:
 
@@ -178,16 +179,10 @@ def score(recipient: dict, donor: dict, weights: dict) -> float:
 Приклад підготовки даних і ваг:
 
 ```python
-from src.preprocessing import (
-    path, parse_data, resolve_duplicates,
-    normalize_people, validate_people, split_people
-)
+from src.preprocessing import load_people, split_people
 from src.weights import get_weights, validate_weights
 
-people = parse_data(path)
-people = resolve_duplicates(people)
-people = normalize_people(people)
-validate_people(people)
+people = load_people()  # parse_data -> resolve_duplicates -> normalize_people -> validate_people
 recipients, donors = split_people(people, 300, 42)
 weights = get_weights("general")
 validate_weights(weights)
@@ -199,7 +194,7 @@ validate_weights(weights)
 
 Матриця схожості має n рядків (реципієнти) та m стовпців (донори). Кожен елемент — оцінка score відповідної пари.
 
-Поріг за замовчуванням — 60%. Пари нижче порогу недопустимі. Кожна людина може входити максимум до однієї пари. Реципієнт може залишитися без донора.
+Поріг за замовчуванням — 60%. Пари нижче порогу недопустимі. Пари зі схожістю 0% не з'єднуються навіть при порозі 0. Кожна людина може входити максимум до однієї пари. Реципієнт може залишитися без донора.
 
 Реалізація оптимізатора та вибір способу врахування непідібраних реципієнтів належать до алгоритмічної частини команди.
 

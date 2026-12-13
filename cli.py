@@ -11,7 +11,8 @@ EXAMPLES = """
   python main.py
   python main.py --profile kidney --recipients 100
   python main.py --threshold 50 --algorithm flow --top 0
-  python main.py --analysis
+  python main.py --output pairs.csv
+  python main.py --analysis --profile kidney
 """
 
 
@@ -52,8 +53,13 @@ def build_parser():
                         help="скільки пар показати в таблиці; 0 означає всі "
                              "(за замовчуванням: %(default)s)")
 
+    parser.add_argument("-o", "--output", metavar="FILE",
+                        help="зберегти всі знайдені пари у CSV-файл")
+
     parser.add_argument("--analysis", action="store_true",
-                        help="запустити дослідження швидкодії замість пошуку пар")
+                        help="запустити дослідження швидкодії замість пошуку пар; "
+                             "враховує --profile, --threshold і --seed, "
+                             "графік зберігається в analysis/performance.png")
 
     return parser
 
@@ -69,3 +75,5 @@ def check_args(parser, args):
         parser.error("--threshold має бути від 0 до 100")
     if args.top < 0:
         parser.error("--top не може бути від'ємним")
+    if args.output and not args.output.endswith(".csv"):
+        parser.error("--output має бути шляхом до .csv файлу")

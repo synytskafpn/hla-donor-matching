@@ -1,5 +1,6 @@
 """hla-donor-matching main"""
 
+import csv
 import time
 
 from cli import build_parser, check_args
@@ -8,16 +9,11 @@ from display import (
     show_settings,
     show_graph_info,
     show_result,
-    show_comparison
+    show_comparison,
+    show_analysis_step,
+    show_analysis
 )
-from src.preprocessing import (
-    path_0,
-    parse_data,
-    resolve_duplicates,
-    normalize_people,
-    validate_people,
-    split_people
-)
+from src.preprocessing import load_people, split_people
 from src.weights import get_weights, validate_weights
 from compatibility.compatibility import build_compatibility
 from compatibility.graph_to_matrix import graph_to_matrix
@@ -25,63 +21,128 @@ from algorithms.hungarian import hungarian_matching
 from algorithms.min_cost_flow import min_cost_flow_matching
 from analysis.algorithm_analysis import run_analysis
 
-# Запуск програми через командний рядок:
-# python main.py --profile general --recipients 300
-#
-# --profile — профіль ваг HLA-локусів
-#             (general, kidney, heart, lung, stem_cells).
-# --recipients — кількість реципієнтів.
-# --analysis — запуск дослідження швидкодії алгоритмів.
-#
-# Усі параметри необов'язкові.
-# За замовчуванням: general, 300 реципієнтів, без аналізу.
-#
-# Запуск зі стандартними параметрами:
-# python main.py
-#
-# Запуск дослідження:
-# python main.py --analysis
 
-parser = argparse.ArgumentParser()
+def make_result(name, pairs, recipient_ids, seconds):
+    """
+    Збирає результат будь-якого алгоритму в однаковий словник.
+    pairs — список (id реципієнта, id донора, відсоток схожості).
 
-#Вибір профілю ваг залежно від виду трансплантації.
-#Кожен профіль визначає важливість п'яти HLA-локусів.
-parser.add_argument('--profile', choices=['general', 'kidney', 'heart', 'lung',
-                                          'stem_cells'], default='general')
+    >>> result = make_result("Test", [("R1", "D1", 75.0)], ["R1", "R2"], 0.5)
+    >>> result["total"], result["unmatched"]
+    (75.0, ['R2'])
+    """
+    pairs = sorted(pairs, key=lambda pair: pair[2], reverse=True)
+    matched = {recipient for recipient, _, _ in pairs}
+    return {
+        "name": name,
+        "pairs": pairs,
+        "total": sum(score for _, _, score in pairs),
+        "unmatched": [r for r in recipient_ids if r not in matched],
+        "seconds": seconds,
+    }
 
-#Вибір кількості реципієнтів, решта людей із датасету стають донорами.
-parser.add_argument('--recipients', type=int, default=300)
 
-# Запуск дослідження швидкодії алгоритмів.
-parser.add_argument('--analysis', action='store_true')
+def run_hungarian(compat, threshold):
+    """
+    Запускає угорський алгоритм і переводить індекси матриці в id людей.
+    """
+    start = time.perf_counter()
+    matrix, recipient_ids, donor_ids = graph_to_matrix(compat)
+    index_pairs = []
+    if matrix and matrix[0]:
+        index_pairs, _, _ = hungarian_matching(matrix, threshold)
+    seconds = time.perf_counter() - start
 
-args = parser.parse_args()
+    pairs = []
+    for r, d in index_pairs:
+        pairs.append((recipient_ids[r], donor_ids[d], matrix[r][d]))
+    return make_result("Hungarian", pairs, list(compat), seconds)
 
-if args.analysis:
-    run_analysis()
-    raise SystemExit
 
-people = parse_data(path_0)
-people = resolve_duplicates(people)
-people = normalize_people(people)
-validate_people(people)
-recipients, donors = split_people(people, args.recipients)
+def run_flow(compat):
+    """
+    Запускає Min-Cost Flow (він одразу повертає id людей).
+    """
+    start = time.perf_counter()
+    pairs, _, _ = min_cost_flow_matching(compat)
+    seconds = time.perf_counter() - start
+    return make_result("Min-Cost Flow", pairs, list(compat), seconds)
 
-weights = get_weights(args.profile)
-validate_weights(weights)
 
-inf = build_compatibility(recipients, donors, weights)
-matrix, recipient_ids, donor_ids = graph_to_matrix(inf)
+def save_pairs(results, path):
+    """
+    Записує пари всіх запущених алгоритмів у CSV-файл.
+    """
+    with open(path, "w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(["algorithm", "recipient", "donor", "similarity"])
+        for result in results:
+            for recipient, donor, score in result["pairs"]:
+                writer.writerow([result["name"], recipient, donor, f"{score:.2f}"])
 
-hungarian_pairs, hungarian_total, hungarian_unmatched = hungarian_matching(matrix)
-flow_pairs, flow_total, flow_unmatched = min_cost_flow_matching(inf)
 
-print("Hungarian:")
-print("Matched pairs:", len(hungarian_pairs))
-print("Total score:", hungarian_total)
-print("Unmatched recipients:", len(hungarian_unmatched))
+def analysis_mode(args):
+    """
+    Режим дослідження швидкодії (--analysis).
+    """
+    with console.status("Дослідження швидкодії, це займе кілька хвилин..."):
+        size_rows, threshold_rows, plot_path = run_analysis(
+            args.profile, args.threshold, args.seed, on_step=show_analysis_step)
+    show_analysis(size_rows, threshold_rows, plot_path)
 
-print("Min-Cost Flow:")
-print("Matched pairs:", len(flow_pairs))
-print("Total score:", flow_total)
-print("Unmatched recipients:", len(flow_unmatched))
+
+def main():
+    """
+    Точка входу програми.
+    """
+    parser = build_parser()
+    args = parser.parse_args()
+    check_args(parser, args)
+
+    if args.analysis:
+        analysis_mode(args)
+        return
+
+    with console.status("Зчитування та підготовка даних..."):
+        people = load_people()
+
+    max_recipients = len(people) // 2
+    if args.recipients > max_recipients:
+        parser.error(f"--recipients: у датасеті {len(people)} людей, "
+                     f"тож реципієнтів може бути максимум {max_recipients}")
+
+    recipients, donors = split_people(people, args.recipients, args.seed)
+    weights = get_weights(args.profile)
+    validate_weights(weights)
+
+    show_settings(args, len(recipients), len(donors))
+
+    with console.status("Обчислення HLA-схожості для всіх пар..."):
+        start = time.perf_counter()
+        compat = build_compatibility(recipients, donors, weights, args.threshold)
+        graph_seconds = time.perf_counter() - start
+
+    edges = sum(len(donor_scores) for donor_scores in compat.values())
+    show_graph_info(edges, graph_seconds)
+
+    results = []
+    if args.algorithm in ("hungarian", "both"):
+        with console.status("Угорський алгоритм шукає пари..."):
+            results.append(run_hungarian(compat, args.threshold))
+    if args.algorithm in ("flow", "both"):
+        with console.status("Min-Cost Flow шукає пари..."):
+            results.append(run_flow(compat))
+
+    for result in results:
+        show_result(result, args.top, len(recipients))
+
+    if len(results) == 2:
+        show_comparison(results)
+
+    if args.output:
+        save_pairs(results, args.output)
+        console.print(f"\nПари збережено у файл [bold]{args.output}[/]")
+
+
+if __name__ == "__main__":
+    main()
