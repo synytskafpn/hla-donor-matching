@@ -1,7 +1,14 @@
 """hla-donor-matching main"""
 
-import argparse
+from time import perf_counter
 
+from cli import build_parser, check_args
+from display import (
+    show_settings,
+    show_graph_info,
+    show_result,
+    show_comparison
+)
 from src.preprocessing import (
     path_0,
     parse_data,
@@ -18,62 +25,94 @@ from algorithms.min_cost_flow import min_cost_flow_matching
 from analysis.algorithm_analysis import run_analysis
 
 # Запуск програми через командний рядок:
-# python main.py --profile general --recipients 300
 #
 # --profile — профіль ваг HLA-локусів
 #             (general, kidney, heart, lung, stem_cells).
 # --recipients — кількість реципієнтів.
+# --threshold — мінімальний поріг схожості у відсотках (0-100).
+# --algorithm — вибір алгоритму (hungarian, flow, both).
+# --seed — параметр випадкового розподілу людей.
+# --top — кількість пар для виведення (0 — усі пари).
 # --analysis — запуск дослідження швидкодії алгоритмів.
 #
 # Усі параметри необов'язкові.
-# За замовчуванням: general, 300 реципієнтів, без аналізу.
+# За замовчуванням: general, 300 реципієнтів, поріг 50%,
+# обидва алгоритми, seed 42, виведення 10 пар, без аналізу.
 #
 # Запуск зі стандартними параметрами:
 # python main.py
 #
 # Запуск дослідження:
 # python main.py --analysis
+#
+# --counts — список кількостей реципієнтів для дослідження.
+# За замовчуванням: 10, 50.
+#
+# Запуск дослідження з власними параметрами:
+# python main.py --analysis --counts 10 50 100 200 300
 
-parser = argparse.ArgumentParser()
-
-#Вибір профілю ваг залежно від виду трансплантації.
-#Кожен профіль визначає важливість п'яти HLA-локусів.
-parser.add_argument('--profile', choices=['general', 'kidney', 'heart', 'lung',
-                                          'stem_cells'], default='general')
-
-#Вибір кількості реципієнтів, решта людей із датасету стають донорами.
-parser.add_argument('--recipients', type=int, default=300)
-
-# Запуск дослідження швидкодії алгоритмів.
-parser.add_argument('--analysis', action='store_true')
-
+parser = build_parser()
 args = parser.parse_args()
+check_args(parser, args)
 
 if args.analysis:
-    run_analysis()
+    run_analysis(args.counts)
     raise SystemExit
 
 people = parse_data(path_0)
 people = resolve_duplicates(people)
 people = normalize_people(people)
 validate_people(people)
-recipients, donors = split_people(people, args.recipients)
-
+recipients, donors = split_people(people, args.recipients, args.seed)
 weights = get_weights(args.profile)
 validate_weights(weights)
+show_settings(args, len(recipients), len(donors))
 
-inf = build_compatibility(recipients, donors, weights)
-matrix, recipient_ids, donor_ids = graph_to_matrix(inf)
+start = perf_counter()
+inf = build_compatibility(recipients, donors, weights, args.threshold)
+graph_time = perf_counter() - start
 
-hungarian_pairs, hungarian_total, hungarian_unmatched = hungarian_matching(matrix)
-flow_pairs, flow_total, flow_unmatched = min_cost_flow_matching(inf)
+edge_count = sum(len(d) for d in inf.values())
+show_graph_info(edge_count, graph_time)
 
-print("Hungarian:")
-print("Matched pairs:", len(hungarian_pairs))
-print("Total score:", hungarian_total)
-print("Unmatched recipients:", len(hungarian_unmatched))
+results = []
 
-print("Min-Cost Flow:")
-print("Matched pairs:", len(flow_pairs))
-print("Total score:", flow_total)
-print("Unmatched recipients:", len(flow_unmatched))
+if args.algorithm in ('hungarian', 'both'):
+    matrix, recipient_ids, donor_ids = graph_to_matrix(inf)
+
+    start = perf_counter()
+    hungarian_pairs, hungarian_total, _ = hungarian_matching(matrix, args.threshold)
+    hungarian_time = perf_counter() - start
+
+    pairs = []
+    for r, d in hungarian_pairs:
+        pairs.append((recipient_ids[r], donor_ids[d], matrix[r][d]))
+
+    matched_ids = {r for r, _, _ in pairs}
+    unmatched = [r for r in recipient_ids if r not in matched_ids]
+
+    results.append({
+        "name": "Hungarian",
+        "pairs": pairs,
+        "total": hungarian_total,
+        "unmatched": unmatched,
+        "seconds": hungarian_time
+    })
+
+if args.algorithm in ('flow', 'both'):
+    start = perf_counter()
+    flow_pairs, flow_total, flow_unmatched = min_cost_flow_matching(inf)
+    flow_time = perf_counter() - start
+
+    results.append({
+        "name": "Min-Cost Flow",
+        "pairs": flow_pairs,
+        "total": flow_total,
+        "unmatched": flow_unmatched,
+        "seconds": flow_time
+    })
+
+for result in results:
+    show_result(result, args.top, len(recipients))
+if len(results) == 2:
+    show_comparison(results)
