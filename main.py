@@ -4,6 +4,7 @@ from time import perf_counter
 
 from cli import build_parser, check_args, check_recipient_limit
 from display import (
+    console,
     show_settings,
     show_graph_info,
     show_result,
@@ -71,7 +72,8 @@ validate_weights(weights)
 show_settings(args, len(recipients), len(donors))
 
 start = perf_counter()
-inf = build_compatibility(recipients, donors, weights, args.threshold)
+with console.status("Будуємо граф сумісності..."):
+    inf = build_compatibility(recipients, donors, weights, args.threshold)
 graph_time = perf_counter() - start
 
 edge_count = sum(len(d) for d in inf.values())
