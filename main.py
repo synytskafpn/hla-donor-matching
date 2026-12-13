@@ -21,6 +21,7 @@ from src.preprocessing import (
 from src.weights import get_weights, validate_weights
 from compatibility.compatibility import build_compatibility
 from compatibility.graph_to_matrix import graph_to_matrix
+from compatibility.graph_display import show_graph
 from algorithms.hungarian import hungarian_matching
 from algorithms.min_cost_flow import min_cost_flow_matching
 from analysis.algorithm_analysis import run_analysis
@@ -42,6 +43,12 @@ from analysis.algorithm_analysis import run_analysis
 #
 # Запуск зі стандартними параметрами:
 # python main.py
+#
+# Запуск з візуалізацією результатів одного алгоритму:
+# python main.py --algorithm flow --visualize 3
+#
+# Запуск з візуалізацією графа:
+# python main.py --visualize 3
 #
 # Запуск дослідження:
 # python main.py --analysis
@@ -120,3 +127,7 @@ for result in results:
     show_result(result, args.top, len(recipients))
 if len(results) == 2:
     show_comparison(results)
+
+if args.visualize > 0:
+    for result in results:
+        show_graph(inf, result["pairs"], args.visualize, result["name"])

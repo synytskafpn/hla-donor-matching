@@ -56,6 +56,10 @@ def build_parser():
     parser.add_argument("--analysis", action="store_true",
                         help="запустити дослідження швидкодії замість пошуку пар")
 
+    parser.add_argument("--visualize", type=int, default=0,
+                        help="кількість реципієнтів для візуалізації графа; "
+                            "0 — без візуалізації")
+
     # для запуску дослідження
     parser.add_argument("--counts", type=int, nargs="+", default=[10, 50],
                         help="кількості реципієнтів для дослідження швидкодії")
@@ -73,6 +77,8 @@ def check_args(parser, args):
         parser.error("--threshold має бути від 0 до 100")
     if args.top < 0:
         parser.error("--top не може бути від'ємним")
+    if args.visualize < 0 or args.visualize > args.recipients:
+        parser.error("--visualize має бути від 0 до кількості реципієнтів")
     for count in args.counts:
         if count <= 0:
             parser.error("усі значення --counts мають бути більшими за 0")
