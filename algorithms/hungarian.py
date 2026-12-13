@@ -34,7 +34,7 @@ def find_optimal_pairs(cost_matrix):
     v = []
     match = []
     way = []
-    for i in range(size + 1):
+    for _ in range(size + 1):
         u.append(0.0)
         v.append(0.0)
         match.append(0)
@@ -46,7 +46,7 @@ def find_optimal_pairs(cost_matrix):
 
         min_diff = []
         used = []
-        for i in range(size + 1):
+        for _ in range(size + 1):
             min_diff.append(float("inf"))
             used.append(False)
 
@@ -142,4 +142,3 @@ if __name__ == "__main__":
         [85.0, 20.0, 30.0]
     ]
     print(hungarian_matching(test_matrix))
-
