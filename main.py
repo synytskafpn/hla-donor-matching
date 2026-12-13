@@ -9,11 +9,16 @@ from display import (
     show_settings,
     show_graph_info,
     show_result,
-    show_comparison,
-    show_analysis_step,
-    show_analysis
+    show_comparison
 )
-from src.preprocessing import load_people, split_people
+from src.preprocessing import (
+    path_0,
+    parse_data,
+    resolve_duplicates,
+    normalize_people,
+    validate_people,
+    split_people
+)
 from src.weights import get_weights, validate_weights
 from compatibility.compatibility import build_compatibility
 from compatibility.graph_to_matrix import graph_to_matrix
@@ -55,7 +60,9 @@ def run_hungarian(compat, threshold):
 
     pairs = []
     for r, d in index_pairs:
-        pairs.append((recipient_ids[r], donor_ids[d], matrix[r][d]))
+        # клітинка 0.0 означає, що ребра немає (важливо при порозі 0)
+        if matrix[r][d] > 0:
+            pairs.append((recipient_ids[r], donor_ids[d], matrix[r][d]))
     return make_result("Hungarian", pairs, list(compat), seconds)
 
 
@@ -81,16 +88,6 @@ def save_pairs(results, path):
                 writer.writerow([result["name"], recipient, donor, f"{score:.2f}"])
 
 
-def analysis_mode(args):
-    """
-    Режим дослідження швидкодії (--analysis).
-    """
-    with console.status("Дослідження швидкодії, це займе кілька хвилин..."):
-        size_rows, threshold_rows, plot_path = run_analysis(
-            args.profile, args.threshold, args.seed, on_step=show_analysis_step)
-    show_analysis(size_rows, threshold_rows, plot_path)
-
-
 def main():
     """
     Точка входу програми.
@@ -100,11 +97,14 @@ def main():
     check_args(parser, args)
 
     if args.analysis:
-        analysis_mode(args)
+        run_analysis()
         return
 
     with console.status("Зчитування та підготовка даних..."):
-        people = load_people()
+        people = parse_data(path_0)
+        people = resolve_duplicates(people)
+        people = normalize_people(people)
+        validate_people(people)
 
     max_recipients = len(people) // 2
     if args.recipients > max_recipients:

@@ -3,12 +3,11 @@ Module for reading file and preprocessing data
 """
 import random
 from pathlib import Path
-
-DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "20140702_hla_diversity.txt"
+path_0 = Path(__file__).resolve().parent.parent / "data" / "20140702_hla_diversity.txt"
 
 def parse_data(path: Path) -> list[dict]:
     """
-    Turns data from file into list of people
+    turnes data from file into list of people
     """
     people_list = []
     with open(path, 'r', encoding="utf-8") as file:
@@ -34,7 +33,7 @@ def parse_data(path: Path) -> list[dict]:
 
 def is_complete(person: dict) -> bool:
     """
-    Checks alleles for completion
+    Checks alleles for comlpletion
     """
     for alleles in person["alleles"].values():
         for allel in alleles:
@@ -45,7 +44,7 @@ def is_complete(person: dict) -> bool:
 
 def resolve_duplicates(people: list[dict]) -> list[dict]:
     """
-    Resolves records with duplicated ids (same person)
+    resolves ids that duplicate(same person)
     """
     grouped = {}
     for person in people:
@@ -78,19 +77,10 @@ def resolve_duplicates(people: list[dict]) -> list[dict]:
 
 def normalize_allele(allele: str) -> set[str]:
     """
-    Normalizes an HLA allele entry.
-    Low-resolution records like "14XX" keep only the first field.
-
-    >>> normalize_allele("02:01:01:02N")
-    {'02:01N'}
-    >>> normalize_allele("14XX")
-    {'14'}
+    Normalizes an HLA allele entry
     """
     normalized = set()
     for var in allele.split("/"):
-        if var.endswith("XX"):
-            normalized.add(var[:-2])
-            continue
         suffix = ""
         if var[-1].isalpha():
             suffix = var[-1]
@@ -138,17 +128,6 @@ def split_people(
     return (recipients, donors)
 
 
-def load_people(path: Path = DATA_PATH) -> list[dict]:
-    """
-    Full pipeline: reads, cleans, normalizes and validates people.
-    """
-    people = parse_data(path)
-    people = resolve_duplicates(people)
-    people = normalize_people(people)
-    validate_people(people)
-    return people
-
-
 def validate_people(people: list[dict]) -> None:
     """
     Validates the structure of normalized HLA data.
@@ -173,7 +152,7 @@ def validate_people(people: list[dict]) -> None:
 
 
 if __name__ == "__main__":
-    people_0 = parse_data(DATA_PATH)
+    people_0 = parse_data(path_0)
     unique_people_0 = resolve_duplicates(people_0)
     normalized_people_0 = normalize_people(unique_people_0)
     validate_people(normalized_people_0)

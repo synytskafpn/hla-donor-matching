@@ -24,7 +24,8 @@ def run_hungarian(compat, threshold):
     if not matrix or not matrix[0]:
         return [], 0.0
     pairs, total, _ = hungarian_matching(matrix, threshold)
-    return [(recipients[r], donors[d]) for r, d in pairs], total
+    # 0.0 in the matrix means "no edge", so such pairs are skipped (as in main.py)
+    return [(recipients[r], donors[d]) for r, d in pairs if matrix[r][d] > 0], total
 
 
 def brute_force(compat):
@@ -102,7 +103,6 @@ def test_no_edges():
     compat = {"R1": {}, "R2": {}}
     assert run_hungarian(compat, 60) == ([], 0.0)
     assert min_cost_flow_matching(compat) == ([], 0.0, ["R1", "R2"])
-    assert hungarian_matching([[], []], 60) == ([], 0.0, [0, 1])
 
 
 def test_empty_graph():

@@ -12,7 +12,7 @@ EXAMPLES = """
   python main.py --profile kidney --recipients 100
   python main.py --threshold 50 --algorithm flow --top 0
   python main.py --output pairs.csv
-  python main.py --analysis --profile kidney
+  python main.py --analysis
 """
 
 
@@ -57,9 +57,7 @@ def build_parser():
                         help="зберегти всі знайдені пари у CSV-файл")
 
     parser.add_argument("--analysis", action="store_true",
-                        help="запустити дослідження швидкодії замість пошуку пар; "
-                             "враховує --profile, --threshold і --seed, "
-                             "графік зберігається в analysis/performance.png")
+                        help="запустити дослідження швидкодії замість пошуку пар")
 
     return parser
 

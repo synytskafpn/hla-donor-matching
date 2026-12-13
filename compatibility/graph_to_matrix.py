@@ -1,28 +1,18 @@
-"""Перетворення графа сумісності на матрицю для угорського алгоритму."""
+'''graph to matrix'''
 
-
-def graph_to_matrix(compat: dict[str, dict[str, float]]) -> tuple[
+def graph_to_matrix(inf: dict[str, dict[str, float]]) -> tuple[
         list[list[float]], list[str], list[str]]:
-    """
-    Перетворює граф сумісності на матрицю ваг.
-    Рядки - реципієнти, стовпці - донори, які мають хоча б одне ребро.
-    Якщо ребра немає, у клітинці стоїть 0.0.
-
-    >>> graph_to_matrix({"R1": {"D1": 80.0}, "R2": {"D2": 65.0, "D1": 70.0}})
-    ([[80.0, 0.0], [70.0, 65.0]], ['R1', 'R2'], ['D1', 'D2'])
-    """
-    recipients = list(compat)
+    """перетворюємо граф на матрицю ваг для реалізації угорського алгоритму"""
+    recipients = list(inf)
     donors = []
-    seen = set()  # пошук у множині O(1), у списку був би O(n)
-    for r in compat:
-        for d in compat[r]:
-            if d not in seen:
-                seen.add(d)
+    for r in inf:
+        for d in inf[r]:
+            if d not in donors:
                 donors.append(d)
     matrix = []
     for r in recipients:
         row = []
         for d in donors:
-            row.append(compat[r].get(d, 0.0))
+            row.append(inf[r].get(d, 0.0))
         matrix.append(row)
     return matrix, recipients, donors
