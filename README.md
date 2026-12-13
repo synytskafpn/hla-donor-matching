@@ -168,7 +168,7 @@ https://doi.org/10.1371/journal.pone.0097282
     python3 -m tests.test_preprocessing
     python3 -m tests.test_weights
 
-## Використання програми
+### Використання програми
 
 Запуск зі стандартними параметрами:
 ```bash
@@ -177,15 +177,20 @@ python main.py
 
 Запуск із власними параметрами:
 ```bash
-python main.py --profile kidney --recipients 100
+python main.py --profile kidney --recipients 100 --threshold 50 --algorithm flow
 ```
-
-- `--profile` — general, kidney, heart, lung, stem_cells (стандартно general).
-- `--recipients` — кількість реципієнтів (стандартно 300).
 
 Запуск дослідження швидкодії:
 ```bash
 python main.py --analysis
+```
+
+Запуск дослідження з власними параметрами:
+```bash
+python main.py --analysis --counts 10 50 100 200 300
+```
+### Аргументи командного рядка
+
 ```
 | Аргумент | Що робить | За замовчуванням |
 |---|---|---|
