@@ -19,7 +19,6 @@ def show_analysis(results):
         flow_text = f"{result['flow_time']:.3f}"
         hungarian_text = f"{result['hungarian_time']:.3f}"
 
-        # швидший алгоритм виділяємо зеленим
         if result["flow_time"] <= result["hungarian_time"]:
             flow_text = f"[bold {MOSS_GREEN}]{flow_text}"
         else:
