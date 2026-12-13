@@ -2,7 +2,7 @@
 
 from time import perf_counter
 
-from cli import build_parser, check_args
+from cli import build_parser, check_args, check_recipient_limit
 from display import (
     show_settings,
     show_graph_info,
@@ -55,14 +55,16 @@ parser = build_parser()
 args = parser.parse_args()
 check_args(parser, args)
 
-if args.analysis:
-    run_analysis(args.counts)
-    raise SystemExit
-
 people = parse_data(path_0)
 people = resolve_duplicates(people)
 people = normalize_people(people)
 validate_people(people)
+check_recipient_limit(parser, args, len(people))
+
+if args.analysis:
+    run_analysis(args.counts)
+    raise SystemExit
+
 recipients, donors = split_people(people, args.recipients, args.seed)
 weights = get_weights(args.profile)
 validate_weights(weights)

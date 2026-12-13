@@ -73,3 +73,23 @@ def check_args(parser, args):
         parser.error("--threshold має бути від 0 до 100")
     if args.top < 0:
         parser.error("--top не може бути від'ємним")
+    for count in args.counts:
+        if count <= 0:
+            parser.error("усі значення --counts мають бути більшими за 0")
+
+
+def check_recipient_limit(parser, args, people_count):
+    """
+    Перевіряє, чи вистачає людей у датасеті.
+    Реципієнтів може бути не більше половини людей,
+    щоб донорів було щонайменше стільки ж.
+    """
+    max_recipients = people_count // 2
+    if args.analysis:
+        for count in args.counts:
+            if count > max_recipients:
+                parser.error(f"--counts: значення {count} завелике, "
+                             f"максимум {max_recipients}")
+    elif args.recipients > max_recipients:
+        parser.error(f"--recipients: максимум {max_recipients} "
+                     f"(у датасеті {people_count} людей)")
